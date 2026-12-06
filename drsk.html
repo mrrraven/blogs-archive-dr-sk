@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Архив днерожденных блогов</title>
+<script>
+  // Тема выставляется до отрисовки, чтобы не мигало
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") {
+      t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Questrial&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page:#CAD0DE; --banner:#2B323B; --banner-txt:#EAEFF6; --banner-mut:#99A4B4;
+    --card:#EAEFF6; --card-hover:#F8F9FA; --input:#F8F9FA; --text:#2B323B; --muted:#626E7A;
+    --line:#A7B3C3; --steel:#A7B3C3; --bar:#EAEFF6; --shadow:rgba(43,50,59,.22);
+    --f:"Century Gothic","Questrial","Futura","Avenir Next",system-ui,sans-serif;
+    --fh:"Oswald","Arial Narrow","Impact",sans-serif; color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --page:#1c2128; --banner:#12161b; --banner-txt:#EAEFF6; --banner-mut:#7f8a99;
+    --card:#2B323B; --card-hover:#343d49; --input:#232a32; --text:#EAEFF6; --muted:#99A4B4;
+    --line:#3d4753; --steel:#626E7A; --bar:#20262d; --shadow:rgba(0,0,0,.5); color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; color:var(--text); background:var(--page); font:15px/1.5 var(--f); transition:background .3s,color .3s; }
+  .wrap { max-width:1024px; margin:0 auto; padding:0 20px; }
+
+  .banner { background:var(--banner); border-bottom:4px solid var(--steel); }
+  .banner-in { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:28px; padding-bottom:24px; }
+  h1 { margin:0; font-size:clamp(20px,4.2vw,32px); font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--banner-txt); line-height:1.2; }
+  .sub { margin-top:6px; font-size:12px; letter-spacing:.5em; color:var(--banner-mut); }
+  .right { display:flex; align-items:center; gap:14px; flex:none; }
+  .total { font-family:var(--fh); font-size:20px; font-weight:600; letter-spacing:.08em; color:var(--banner-mut); }
+  .icon-btn { width:42px; height:42px; font-size:17px; cursor:pointer; color:var(--banner-txt); background:transparent; border:1px solid var(--banner-mut); border-radius:4px; transition:background .2s; }
+  .icon-btn:hover { background:rgba(255,255,255,.1); }
+
+  .filters { position:sticky; top:0; z-index:10; padding:12px 0; background:var(--bar); border-bottom:1px solid var(--line); box-shadow:0 4px 12px var(--shadow); }
+  .grid-f { display:grid; gap:10px; grid-template-columns:1fr; }
+  @media (min-width:640px) { .grid-f { grid-template-columns:1fr 1fr; } }
+  @media (min-width:1024px) { .grid-f { grid-template-columns:1fr 150px 170px 200px; } }
+  .field { width:100%; padding:10px 14px; font:inherit; font-size:13px; color:var(--text); background:var(--input); border:1px solid var(--line); border-radius:4px; outline:none; transition:border-color .2s, box-shadow .2s; }
+  .field:focus { border-color:var(--text); box-shadow:0 0 0 3px var(--shadow); }
+  .field::placeholder { color:var(--muted); text-transform:uppercase; letter-spacing:.05em; font-size:12px; }
+  .search { position:relative; }
+  .search .field { padding-left:38px; padding-right:34px; }
+  .search .mag { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:13px; opacity:.5; pointer-events:none; }
+  .search input::-webkit-search-cancel-button { display:none; }
+  .clear { position:absolute; right:5px; top:50%; transform:translateY(-50%); width:28px; height:28px; border:0; border-radius:4px; background:none; color:var(--muted); cursor:pointer; display:none; }
+  .clear:hover { background:var(--line); }
+
+  .divider { margin:22px 0 0; text-align:center; letter-spacing:.15em; font-size:13px; color:var(--steel); user-select:none; overflow:hidden; white-space:nowrap; }
+  .meta { display:flex; justify-content:space-between; align-items:center; margin-top:10px; min-height:30px; font-family:var(--fh); font-size:14px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .reset { border:1px solid var(--line); background:var(--input); font:inherit; font-size:12px; letter-spacing:.1em; color:var(--text); padding:3px 12px; border-radius:4px; cursor:pointer; display:none; }
+  .reset:hover { background:var(--steel); }
+
+  ul { list-style:none; margin:14px 0 24px; padding:0; display:grid; gap:14px; grid-template-columns:1fr; }
+  @media (min-width:640px) { ul { grid-template-columns:repeat(2,1fr); } }
+  @media (min-width:1024px) { ul { grid-template-columns:repeat(3,1fr); } }
+  li { animation:in .35s ease-out both; animation-delay:calc(var(--i) * 30ms); }
+  @keyframes in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+
+  .card { display:flex; align-items:center; gap:12px; width:100%; min-height:76px; padding:16px 18px; text-align:left; font:inherit; color:var(--text); cursor:pointer; background:var(--card); border:1px solid var(--line); border-radius:6px; transition:transform .2s, box-shadow .2s, border-color .2s, background .2s; }
+  .card:hover { transform:translateY(-3px); background:var(--card-hover); border-color:var(--text); box-shadow:0 8px 18px var(--shadow); }
+  .card:focus-visible { outline:none; box-shadow:0 0 0 3px var(--shadow); border-color:var(--text); }
+  .star { flex:none; font-size:15px; }
+  :root[data-theme="dark"] .star { filter:brightness(2); }
+  .card .name { flex:1; margin:0; font-size:16px; font-weight:700; line-height:1.3; overflow-wrap:anywhere; }
+  .card .arrow { color:var(--muted); transition:transform .2s, color .2s; }
+  .card:hover .arrow { transform:translateX(4px); color:var(--text); }
+  .empty { margin:24px 0; padding:40px; text-align:center; color:var(--muted); border:1px dashed var(--steel); border-radius:6px; letter-spacing:.05em; }
+  footer { padding:8px 0 40px; text-align:center; letter-spacing:.5em; font-size:13px; color:var(--steel); }
+
+  .overlay { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(18,22,27,.6); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  .overlay.open { display:flex; }
+  .modal { width:100%; max-width:440px; overflow:hidden; background:var(--card); border:1px solid var(--line); border-radius:6px; box-shadow:0 24px 60px rgba(0,0,0,.4); animation:pop .2s ease-out both; }
+  @keyframes pop { from { opacity:0; transform:translateY(8px) scale(.97); } to { opacity:1; transform:none; } }
+  .modal-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:18px 20px; background:var(--banner); border-bottom:3px solid var(--steel); }
+  .modal h2 { margin:0; font-size:19px; font-weight:700; letter-spacing:.04em; color:var(--banner-txt); overflow-wrap:anywhere; }
+  .x { width:30px; height:30px; flex:none; border:0; border-radius:4px; background:none; color:var(--banner-mut); cursor:pointer; }
+  .x:hover { background:rgba(255,255,255,.1); }
+  .modal-body { padding:20px; }
+  .date { margin:0; font-family:var(--fh); font-size:20px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .date::before { content:"✦ "; font-size:14px; }
+  .go { display:flex; justify-content:center; margin-top:20px; padding:11px 16px; font-size:13px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; text-decoration:none; color:var(--banner-txt); background:var(--banner); border:1px solid var(--banner); border-radius:4px; transition:background .2s, color .2s; }
+  .go:hover { background:var(--steel); color:var(--banner); }
+  :root[data-theme="dark"] .go { background:var(--steel); color:#12161b; border-color:var(--steel); }
+  :root[data-theme="dark"] .go:hover { background:var(--banner-txt); }
+
+  @media (prefers-reduced-motion: reduce) { li, .modal { animation:none; } .card, .card .arrow { transition:none; } }
+</style>
+</head>
+<body>
+<header class="banner">
+  <div class="wrap banner-in">
+    <div>
+      <h1>Архив днерожденных блогов</h1>
+      <div class="sub">✦ ✦ ✦</div>
+    </div>
+    <div class="right">
+      <span class="total" id="total"></span>
+      <button class="icon-btn" id="theme" type="button" aria-label="Сменить тему"></button>
+    </div>
+  </div>
+</header>
+
+<div class="filters">
+  <div class="wrap grid-f">
+    <div class="search">
+      <span class="mag">🔍</span>
+      <input class="field" id="q" type="search" placeholder="Поиск по имениннику">
+      <button class="clear" id="clear" type="button" aria-label="Очистить поиск">✕</button>
+    </div>
+    <select class="field" id="year"></select>
+    <select class="field" id="month"></select>
+    <select class="field" id="sort">
+      <option value="date-desc">Дата: сначала новые</option>
+      <option value="date-asc">Дата: сначала старые</option>
+      <option value="name-asc">От А до Я</option>
+      <option value="name-desc">От Я до А</option>
+    </select>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="divider">—————————— ✦ ——————————</div>
+  <div class="meta"><span id="count"></span><button class="reset" id="reset" type="button">Сбросить</button></div>
+  <ul id="list"></ul>
+  <div class="empty" id="empty" hidden>Ничего не найдено</div>
+</main>
+
+<footer>✦ ✦ ✦</footer>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="m-name"></h2>
+      <button class="x" id="m-close" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="date" id="m-date"></p>
+      <a class="go" id="m-link" target="_blank" rel="noopener noreferrer">Перейти в блог ↗</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== НАСТРОЙКА =====
+// Ссылка на опубликованную Google Таблицу (Файл → Поделиться → Опубликовать в Интернете → CSV).
+// Пока пусто — используется список ниже (он уже содержит все блоги, сайт работает без таблицы). Столбцы: название, именинник, дата рождения, ссылка (или name, owner, birth, url)
+var SHEET_CSV_URL = "";
+
+var FALLBACK = [
+  { name: "Частокол", owner: "", birth: "2024-03-07", url: "https://catwar.net/blog1023530" },
+  { name: "Мягкоусая", owner: "", birth: "2024-03-12", url: "https://catwar.net/blog1024566" },
+  { name: "Хвостище", owner: "", birth: "2024-03-15", url: "https://catwar.net/blog1025104" },
+  { name: "Кристаллический Лес", owner: "", birth: "2024-03-15", url: "https://catwar.net/blog1025108" },
+  { name: "Обольстительница", owner: "", birth: "2024-03-16", url: "https://catwar.net/blog1025542" },
+  { name: "Вранопёрая", owner: "", birth: "2024-03-17", url: "https://catwar.net/blog1025753" },
+  { name: "Вишнеежка", owner: "", birth: "2024-03-27", url: "https://catwar.net/blog1027742" },
+  { name: "Древоточец", owner: "", birth: "2024-03-27", url: "https://catwar.net/blog1027961" },
+  { name: "Схватка", owner: "", birth: "2024-03-30", url: "https://catwar.net/blog1028375" },
+  { name: "Болото", owner: "", birth: "2024-04-01", url: "https://catwar.net/blog1028656" },
+  { name: "Ледостав", owner: "", birth: "2024-04-08", url: "https://catwar.net/blog1030260" },
+  { name: "Рябчик", owner: "", birth: "2024-04-09", url: "https://catwar.net/blog1030445" },
+  { name: "Улыбка", owner: "", birth: "2024-04-11", url: "https://catwar.net/blog1031164" },
+  { name: "Таёжная Глушь", owner: "", birth: "2024-04-20", url: "https://catwar.net/blog1033649" },
+  { name: "Обольстившийся", owner: "", birth: "2024-04-21", url: "https://catwar.net/blog1033729" },
+  { name: "Заряночка", owner: "", birth: "2024-04-26", url: "https://catwar.net/blog1034932" },
+  { name: "Юмор", owner: "", birth: "2024-05-03", url: "https://catwar.net/blog1036331" },
+  { name: "Раздолье", owner: "", birth: "2024-05-04", url: "https://catwar.net/blog1036672" },
+  { name: "Озорная Пустельга", owner: "", birth: "2024-05-12", url: "https://catwar.net/blog1037924" },
+  { name: "Попытка", owner: "", birth: "2024-05-16", url: "https://catwar.net/blog1038822" },
+  { name: "Коварный Соблазнитель", owner: "", birth: "2024-05-17", url: "https://catwar.net/blog1038973" },
+  { name: "Укутанная Сновидениями", owner: "", birth: "2024-05-23", url: "https://catwar.net/blog1040009" },
+  { name: "Зуёк", owner: "", birth: "2024-05-23", url: "https://catwar.net/blog1040008" },
+  { name: "Зуек", owner: "", birth: "2024-05-27", url: "https://catwar.net/blog1040633" },
+  { name: "Клюквинка", owner: "", birth: "2024-05-29", url: "" },
+  { name: "Пыжик", owner: "", birth: "2024-06-19", url: "https://catwar.net/blog1045452" },
+  { name: "Удавшаяся Шалость", owner: "", birth: "2024-06-21", url: "https://catwar.net/blog1045909" },
+  { name: "Мглистость", owner: "", birth: "2024-06-22", url: "https://catwar.net/blog1046120" },
+  { name: "Морошечка", owner: "", birth: "2024-06-24", url: "https://catwar.net/blog1046475" },
+  { name: "Несбыточная Мечта", owner: "", birth: "2024-06-25", url: "https://catwar.net/blog1046675" },
+  { name: "Азарт Ретивой", owner: "", birth: "2024-06-29", url: "https://catwar.net/blog1047446" },
+  { name: "Солнцестояние", owner: "", birth: "2024-07-06", url: "https://catwar.net/blog1048776" },
+  { name: "Лучесвет", owner: "", birth: "2024-07-07", url: "https://catwar.net/blog1048871" },
+  { name: "Трёхкрылый", owner: "", birth: "2024-07-07", url: "https://catwar.net/blog1048982" },
+  { name: "Кабанье Рыло", owner: "", birth: "2024-07-12", url: "https://catwar.net/blog1050001" },
+  { name: "Сердцекол", owner: "", birth: "2024-07-13", url: "https://catwar.net/blog1050075" },
+  { name: "Овечка", owner: "", birth: "2024-07-17", url: "https://catwar.net/blog1051052" },
+  { name: "Нездешний", owner: "", birth: "2024-07-23", url: "https://catwar.net/blog1052372" },
+  { name: "Пырей", owner: "", birth: "2024-07-25", url: "https://catwar.net/blog1052799" },
+  { name: "Рычащезверь", owner: "", birth: "2024-07-27", url: "https://catwar.net/blog1053280" },
+  { name: "Зов Свободы", owner: "", birth: "2024-07-30", url: "https://catwar.net/blog1053894" },
+  { name: "Сазанчик", owner: "", birth: "2024-08-01", url: "https://catwar.net/blog1054358" },
+  { name: "Благая Весть", owner: "", birth: "2024-08-03", url: "https://catwar.net/blog1054720" },
+  { name: "Рыхлый Снег", owner: "", birth: "2024-08-04", url: "https://catwar.net/blog1054975" },
+  { name: "Стотысячнокрылый", owner: "", birth: "2024-08-09", url: "https://catwar.net/blog1056282" },
+  { name: "Сухохрустик", owner: "", birth: "2024-08-09", url: "https://catwar.net/blog1056205" },
+  { name: "Сап", owner: "", birth: "2024-08-12", url: "https://catwar.net/blog1056929" },
+  { name: "Телячья Нежность", owner: "", birth: "2024-08-14", url: "https://catwar.net/blog1057693" },
+  { name: "Белая Черёмуха", owner: "", birth: "2024-08-20", url: "https://catwar.net/blog1059183" },
+  { name: "Острокоготь", owner: "", birth: "2024-08-22", url: "https://catwar.net/blog1059704" },
+  { name: "Зык", owner: "", birth: "2024-08-22", url: "https://catwar.net/blog1059728" },
+  { name: "Ледовитый", owner: "", birth: "2024-08-22", url: "https://catwar.net/blog1059705" },
+  { name: "Мята", owner: "", birth: "2024-08-26", url: "https://catwar.net/blog1060686" },
+  { name: "Молниеносный", owner: "", birth: "2024-08-31", url: "https://catwar.net/blog1061741" },
+  { name: "Колкий Тёрн", owner: "", birth: "2024-08-31", url: "https://catwar.net/blog1061742" }
+];
+// =====================
+
+var MONTH_NAMES = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+var MONTHS = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+
+var $ = function (id) { return document.getElementById(id); };
+var blogs = [];
+var PALETTE = ["#38761D", "#1C4587", "#5B3F86", "#134F5C", "#741B47", "#783F04"];
+
+// Приводит дату к ГГГГ-ММ-ДД (понимает и 12.01.2024, и 2024-01-12)
+function normDate(s) {
+  s = String(s || "").trim();
+  var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
+  m = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+  if (m) return m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
+  return "";
+}
+function parts(d) { var a = d.split("-").map(Number); return { y: a[0], m: a[1], d: a[2] }; }
+function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+
+function prepare(list) {
+  return list
+    .map(function (b, i) { return { id: i + 1, name: String(b.name || "").trim(), owner: String(b.owner || "").trim(), birth: normDate(b.birth), url: String(b.url || "").trim() }; })
+    .filter(function (b) { return b.name && b.birth; });
+}
+
+function parseCSV(text) {
+  var rows = [], row = [], cell = "", q = false;
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+var ALIASES = {
+  name: ["name", "название"],
+  owner: ["owner", "именинник", "владелец"],
+  birth: ["birth", "дата"],
+  url: ["url", "ссылка", "link"]
+};
+function findCol(head, k) {
+  for (var i = 0; i < head.length; i++) {
+    var h = String(head[i]).trim().toLowerCase();
+    for (var j = 0; j < ALIASES[k].length; j++) if (h.indexOf(ALIASES[k][j]) === 0) return i;
+  }
+  return -1;
+}
+
+function loadSheet() {
+  return fetch(SHEET_CSV_URL).then(function (r) {
+    if (!r.ok) throw new Error("Не удалось загрузить таблицу");
+    return r.text();
+  }).then(function (t) {
+    var rows = parseCSV(t), hi = -1, i;
+    // Строка заголовков ищется автоматически, над ней может быть любая шапка
+    for (i = 0; i < rows.length; i++) {
+      if (findCol(rows[i], "name") > -1 && findCol(rows[i], "birth") > -1) { hi = i; break; }
+    }
+    if (hi < 0) throw new Error("Не найдена строка заголовков (название, дата рождения)");
+    var cols = {};
+    ["name", "owner", "birth", "url"].forEach(function (k) { cols[k] = findCol(rows[hi], k); });
+    return rows.slice(hi + 1).map(function (r) {
+      var o = {};
+      for (var k in cols) o[k] = cols[k] > -1 ? r[cols[k]] : "";
+      return o;
+    });
+  });
+}
+
+// ----- Тема -----
+function setTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  $("theme").textContent = t === "dark" ? "☀️" : "🌙";
+  try { localStorage.setItem("theme", t); } catch (e) {}
+}
+$("theme").onclick = function () {
+  setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+};
+setTheme(document.documentElement.getAttribute("data-theme"));
+
+// ----- Фильтры -----
+function fillMonths() {
+  $("month").innerHTML = '<option value="all">Все месяцы</option>' +
+    MONTH_NAMES.map(function (n, i) { return '<option value="' + (i + 1) + '">' + n + "</option>"; }).join("");
+}
+function fillYears() {
+  var cur = $("year").value || "all";
+  var ys = blogs.map(function (b) { return parts(b.birth).y; });
+  var min = Math.min.apply(null, ys.concat(new Date().getFullYear())), max = Math.max.apply(null, ys.concat(new Date().getFullYear()));
+  var html = '<option value="all">Все годы</option>';
+  for (var y = min; y <= max; y++) html += '<option value="' + y + '">' + y + "</option>";
+  $("year").innerHTML = html;
+  $("year").value = cur;
+  if ($("year").value !== cur) $("year").value = "all";
+}
+
+function render() {
+  var q = $("q").value.trim().toLowerCase(), year = $("year").value, month = $("month").value, sort = $("sort").value;
+  var list = blogs.filter(function (b) {
+    var p = parts(b.birth);
+    if (year !== "all" && p.y !== Number(year)) return false;
+    if (month !== "all" && p.m !== Number(month)) return false;
+    return !q || b.name.toLowerCase().indexOf(q) > -1 || b.owner.toLowerCase().indexOf(q) > -1;
+  });
+  list.sort(function (a, b) {
+    if (sort === "name-asc") return a.name.localeCompare(b.name, "ru");
+    if (sort === "name-desc") return b.name.localeCompare(a.name, "ru");
+    return sort === "date-asc" ? a.birth.localeCompare(b.birth) : b.birth.localeCompare(a.birth);
+  });
+
+  $("count").textContent = "Найдено: " + list.length;
+  $("total").textContent = "[ " + blogs.length + " ]";
+  var filtered = q !== "" || year !== "all" || month !== "all";
+  $("reset").style.display = filtered ? "block" : "none";
+  $("clear").style.display = q ? "block" : "none";
+  $("empty").hidden = list.length > 0;
+
+  var ul = $("list");
+  ul.innerHTML = "";
+  list.forEach(function (b, i) {
+    var li = document.createElement("li");
+    li.style.setProperty("--i", Math.min(i, 12));
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "card";
+    var star = document.createElement("span");
+    star.className = "star"; star.textContent = "✦";
+    star.style.color = PALETTE[hue(b.name) % PALETTE.length];
+    var name = document.createElement("h2");
+    name.className = "name"; name.textContent = b.name;
+    var arrow = document.createElement("span");
+    arrow.className = "arrow"; arrow.textContent = "→";
+    btn.append(star, name, arrow);
+    btn.onclick = function () { openModal(b); };
+    li.appendChild(btn);
+    ul.appendChild(li);
+  });
+}
+
+["q", "year", "month", "sort"].forEach(function (id) { $(id).addEventListener("input", render); });
+$("clear").onclick = function () { $("q").value = ""; render(); $("q").focus(); };
+$("reset").onclick = function () { $("q").value = ""; $("year").value = "all"; $("month").value = "all"; render(); };
+
+// ----- Окно блога -----
+function openModal(b) {
+  var p = parts(b.birth);
+  $("m-name").textContent = b.name;
+  $("m-date").textContent = p.d + " " + MONTHS[p.m - 1];
+  var a = $("m-link");
+  if (/^https?:\/\//i.test(b.url)) { a.href = b.url; a.style.display = "flex"; } else { a.removeAttribute("href"); a.style.display = "none"; }
+  $("overlay").classList.add("open");
+}
+function closeModal() { $("overlay").classList.remove("open"); }
+$("m-close").onclick = closeModal;
+$("overlay").onclick = function (e) { if (e.target === this) closeModal(); };
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+// ----- Запуск -----
+fillMonths();
+blogs = prepare(FALLBACK);
+fillYears();
+render();
+
+if (SHEET_CSV_URL) {
+  loadSheet().then(function (data) {
+    blogs = prepare(data);
+    fillYears();
+    render();
+  }).catch(function (e) { console.error(e); });
+}
+</script>
+</body>
+</html>
